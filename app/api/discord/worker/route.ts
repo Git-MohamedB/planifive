@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { verifyInternalSignature } from "@/lib/internalAuth";
 
-const prisma = new PrismaClient();
 const APP_ID = process.env.DISCORD_APP_ID || process.env.DISCORD_APPLICATION_ID || process.env.DISCORD_CLIENT_ID;
 
 // Helper: Edit the original Discord message via Webhook
@@ -153,7 +153,13 @@ async function syncAvailability(userId: string, callId: string, action: 'add' | 
 
 export async function POST(req: Request) {
     try {
-        const body = await req.json();
+        const rawBody = await req.text();
+        const sig = req.headers.get("X-Internal-Signature");
+        if (!verifyInternalSignature(rawBody, sig)) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const body = JSON.parse(rawBody);
         const { action, callId, userId, token, userAccountName } = body;
 
         if (!action || !callId || !userId || !token) {

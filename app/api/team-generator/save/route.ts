@@ -8,6 +8,10 @@ import { isDemoSession } from "@/lib/demoData";
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await req.json();
     const { slotLabel, date, location, team1 = [], team2 = [] } = body;
 
@@ -17,6 +21,10 @@ export async function POST(req: Request) {
         message: "Équipes validées en simulation démo (aucun envoi Discord réel) !",
         isDemo: true,
       });
+    }
+
+    if (!Array.isArray(team1) || !Array.isArray(team2)) {
+      return NextResponse.json({ error: "Invalid team payload" }, { status: 400 });
     }
 
     const team1PlayerNames = team1.map((p: any) => (p.customName || p.name || "Joueur").trim());

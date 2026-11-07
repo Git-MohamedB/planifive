@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import nacl from "tweetnacl";
 import { waitUntil } from "@vercel/functions";
+import { prisma } from "@/lib/prisma";
+import { signInternalPayload } from "@/lib/internalAuth";
 
-const prisma = new PrismaClient();
 const PUB_KEY = process.env.DISCORD_PUBLIC_KEY;
 
 export async function POST(req: Request) {
@@ -55,20 +55,30 @@ export async function POST(req: Request) {
 
             console.log(`[Interactions] Delegating to worker at ${baseUrl}/api/discord/worker`);
 
-            // Fire worker and keep lambda alive until request sends
-            waitUntil(
-                fetch(`${baseUrl}/api/discord/worker`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        action,
-                        callId,
-                        userId: userAccount.userId,
-                        token,
-                        userAccountName: userAccount.user.name
-                    })
-                }).catch(e => console.error(`Failed to spawn worker at ${baseUrl}`, e))
-            );
+            const workerPayload = JSON.stringify({
+                action,
+                callId,
+                userId: userAccount.userId,
+                token,
+                userAccountName: userAccount.user.name
+            });
+            const workerSig = signInternalPayload(workerPayload);
+
+            if (!workerSig) {
+                console.error("[Interactions] Missing internal worker secret");
+            } else {
+                // Fire worker and keep lambda alive until request sends
+                waitUntil(
+                    fetch(`${baseUrl}/api/discord/worker`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-Internal-Signature": workerSig,
+                        },
+                        body: workerPayload,
+                    }).catch(e => console.error(`Failed to spawn worker at ${baseUrl}`, e))
+                );
+            }
 
             // 3. Immediate Response (Deferred Update)
             return NextResponse.json({ type: 6 });

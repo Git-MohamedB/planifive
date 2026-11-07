@@ -1,8 +1,22 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions, isAdmin } from "@/lib/auth";
+import { verifyBearerSecret } from "@/lib/internalAuth";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
   try {
+    const hasCronAuth = verifyBearerSecret(
+      request.headers.get("authorization"),
+      process.env.CRON_SECRET
+    );
+    if (!hasCronAuth) {
+      const session = await getServerSession(authOptions);
+      if (!session?.user?.email || !isAdmin(session.user.email)) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+    }
+
     const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
     if (!webhookUrl) {
       return NextResponse.json({ error: "DISCORD_WEBHOOK_URL is not configured" }, { status: 500 });

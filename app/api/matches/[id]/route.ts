@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions, isAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export async function PUT(
@@ -6,6 +8,11 @@ export async function PUT(
     { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user?.email || !isAdmin(session.user.email)) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        }
+
         const resolvedParams = await Promise.resolve(params);
         const matchId = resolvedParams.id;
 
@@ -74,6 +81,11 @@ export async function DELETE(
     { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user?.email || !isAdmin(session.user.email)) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        }
+
         const resolvedParams = await Promise.resolve(params);
         const matchId = resolvedParams.id;
 

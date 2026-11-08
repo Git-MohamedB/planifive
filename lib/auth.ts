@@ -31,7 +31,6 @@ export const authOptions: NextAuthOptions = {
     DiscordProvider({
       clientId: process.env.DISCORD_CLIENT_ID!,
       clientSecret: process.env.DISCORD_CLIENT_SECRET!,
-      allowDangerousEmailAccountLinking: true,
     }),
     CredentialsProvider({
       id: "demo-login",
@@ -77,6 +76,7 @@ export const authOptions: NextAuthOptions = {
               headers: {
                 Authorization: `Bot ${botToken}`,
               },
+              signal: AbortSignal.timeout(5000),
             });
 
             if (!res.ok) {
@@ -85,6 +85,7 @@ export const authOptions: NextAuthOptions = {
             }
           } catch (err) {
             console.error("⚠️ Erreur lors de la vérification de guilde Discord:", err);
+            return false;
           }
         }
       }

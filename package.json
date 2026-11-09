@@ -31,7 +31,6 @@
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "sass": "^1.94.2",
-    "sqlite3": "^5.1.7",
     "three": "^0.185.1",
     "three-stdlib": "^2.36.1",
     "tweetnacl": "^1.0.3"

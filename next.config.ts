@@ -1,11 +1,5 @@
 import type { NextConfig } from "next";
 
-// Force rebuild timestamp: 999999
-
-const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-};
+const nextConfig: NextConfig = {};
 
 export default nextConfig;

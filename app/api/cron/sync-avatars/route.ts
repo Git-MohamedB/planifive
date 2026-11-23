@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isCronRequestAuthorized } from "@/lib/internalAuth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
     try {
-        // Security Check for Vercel Cron or Admin
-        const authHeader = req.headers.get("authorization");
-        const isCronAuthorized =
-            process.env.NODE_ENV === "development" ||
-            !process.env.CRON_SECRET ||
-            authHeader === `Bearer ${process.env.CRON_SECRET}`;
-
-        if (!isCronAuthorized) {
+        // Fail-closed constant-time Bearer secret check for Cron
+        if (!isCronRequestAuthorized(req.headers.get("authorization"))) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 

@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendDiscordWebhook } from "@/lib/discord";
+import { verifyBearerSecret } from "@/lib/internalAuth";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(req: Request) {
     try {
-        // Security Check
-        const authHeader = req.headers.get('authorization');
-        if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+        // Constant-time fail-closed Bearer secret check
+        if (!verifyBearerSecret(req.headers.get('authorization'), process.env.CRON_SECRET)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 

@@ -11,7 +11,11 @@ export async function GET() {
       return NextResponse.json(getDemoDashboardData());
     }
 
-    const userId = session?.user?.id;
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const userId = session.user.id;
 
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());

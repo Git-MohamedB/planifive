@@ -22,6 +22,10 @@ export async function GET(
       return NextResponse.json(getDemoProfile(targetId, session?.user?.id || "demo-user"));
     }
 
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     if (!targetId && !session?.user?.email) {
       return NextResponse.json({ error: "Missing user ID" }, { status: 400 });
     }

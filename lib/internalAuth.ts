@@ -8,9 +8,22 @@ export function getInternalWorkerSecret(): string | null {
     process.env.DISCORD_WORKER_SECRET ||
     process.env.CRON_SECRET ||
     process.env.NEXTAUTH_SECRET ||
-    process.env.DISCORD_PUBLIC_KEY ||
     null
   );
+}
+
+/**
+ * Checks whether a cron request is authorized (fails closed outside development).
+ */
+export function isCronRequestAuthorized(
+  authHeader: string | null,
+  expectedSecret: string | undefined = process.env.CRON_SECRET,
+  nodeEnv: string | undefined = process.env.NODE_ENV
+): boolean {
+  if (nodeEnv === "development") {
+    return true;
+  }
+  return verifyBearerSecret(authHeader, expectedSecret);
 }
 
 /**

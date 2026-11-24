@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test:security": "tsc --module commonjs --moduleResolution node --target ES2020 --esModuleInterop --outDir .tmp-test-build lib/internalAuth.ts tests/internalAuth.test.ts && node --test .tmp-test-build/tests/internalAuth.test.js && node -e \"require('fs').rmSync('.tmp-test-build',{recursive:true,force:true})\"",
     "push": "git add . && git commit -m \"update\" && git push",
     "postinstall": "prisma generate"
   },

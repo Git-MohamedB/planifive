@@ -29,6 +29,10 @@ export async function GET(request: Request) {
       ]);
     }
 
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const dateStr = searchParams.get("date");
     const hourStr = searchParams.get("hour");

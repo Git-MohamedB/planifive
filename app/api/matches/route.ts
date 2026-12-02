@@ -18,6 +18,10 @@ export async function GET() {
             });
         }
 
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
         let matches: any[] = [];
         try {
             matches = await prisma.$queryRawUnsafe<any[]>('SELECT * FROM "Match" ORDER BY "date" DESC');
@@ -150,18 +154,8 @@ export async function POST(request: Request) {
             stack: error?.stack
         });
 
-        // Message d'erreur plus détaillé
-        let errorMessage = 'Erreur lors de la création du match';
-        if (error?.message) {
-            errorMessage = error.message;
-        } else if (error?.code) {
-            errorMessage = `Erreur Prisma (${error.code}): ${error.message || 'Erreur inconnue'}`;
-        }
-
         return NextResponse.json({
-            error: 'Error creating match',
-            message: errorMessage,
-            code: error?.code,
+            error: 'Erreur lors de la création du match',
             details: process.env.NODE_ENV === 'development' ? {
                 message: error?.message,
                 code: error?.code,

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getPlayerRating } from "@/lib/playerRatings";
-import { DEMO_USERS } from "@/lib/demoData";
+import { DEMO_USERS, isDemoSession } from "@/lib/demoData";
 
 interface PlayerInput {
   id?: string;
@@ -12,17 +14,32 @@ interface PlayerInput {
   overall: number;
 }
 
+const MAX_PLAYERS = 30;
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { playerIds = [], customPlayers = [] } = body;
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
+    const body = await request.json();
+    const { playerIds = [], customPlayers = [] } = body ?? {};
+
+    if (!Array.isArray(playerIds) || !Array.isArray(customPlayers)) {
+      return NextResponse.json({ error: "Format de joueurs invalide" }, { status: 400 });
+    }
+    if (playerIds.length > MAX_PLAYERS || customPlayers.length > MAX_PLAYERS) {
+      return NextResponse.json({ error: "Trop de joueurs fournis" }, { status: 400 });
+    }
+
+    const demoMode = isDemoSession(session);
     let players: PlayerInput[] = [];
 
     // 1. Fetch DB players or Demo players
     if (playerIds.length > 0) {
-      const demoMatches = DEMO_USERS.filter((u) => playerIds.includes(u.id));
-      if (demoMatches.length > 0) {
+      if (demoMode) {
+        const demoMatches = DEMO_USERS.filter((u) => playerIds.includes(u.id));
         players = demoMatches.map((u) => {
           const overall = Math.round(((u.technique * 0.6 + u.cardio * 0.4) * 2) * 10) / 10;
           return {
@@ -36,7 +53,7 @@ export async function POST(request: Request) {
         });
       } else {
         const dbUsers = await prisma.user.findMany({
-          where: { id: { in: playerIds } },
+          where: { id: { in: playerIds.filter((id): id is string => typeof id === "string") } },
           select: {
             id: true,
             name: true,
@@ -67,30 +84,35 @@ export async function POST(request: Request) {
 
     // 2. Add any custom / guest players
     if (customPlayers.length > 0) {
-      const allDbUsers = await prisma.user.findMany({
-        select: {
-          id: true,
-          name: true,
-          customName: true,
-          image: true,
-          technique: true,
-          cardio: true,
-        },
-      });
+      const allDbUsers = demoMode
+        ? []
+        : await prisma.user.findMany({
+            select: {
+              id: true,
+              name: true,
+              customName: true,
+              image: true,
+              technique: true,
+              cardio: true,
+            },
+          });
 
       customPlayers.forEach((cp: any) => {
-        const cpName = (cp.name || "").trim().toLowerCase();
-        const matchedDbUser = allDbUsers.find(
-          (u) =>
-            (u.customName && u.customName.toLowerCase() === cpName) ||
-            (u.name && u.name.toLowerCase().includes(cpName)) ||
-            (u.customName && cpName.includes(u.customName.toLowerCase()))
-        );
+        const rawName = typeof cp?.name === "string" ? cp.name.trim().slice(0, 80) : "";
+        const cpName = rawName.toLowerCase();
+        const matchedDbUser = cpName
+          ? allDbUsers.find(
+              (u) =>
+                (u.customName && u.customName.toLowerCase() === cpName) ||
+                (u.name && u.name.toLowerCase().includes(cpName)) ||
+                (u.customName && cpName.includes(u.customName.toLowerCase()))
+            )
+          : undefined;
 
-        const displayName = cp.name || matchedDbUser?.customName || matchedDbUser?.name || "Invité";
+        const displayName = rawName || matchedDbUser?.customName || matchedDbUser?.name || "Invité";
         const hardcoded = getPlayerRating(displayName);
-        const technique = cp.technique ?? matchedDbUser?.technique ?? hardcoded.technique;
-        const cardio = cp.cardio ?? matchedDbUser?.cardio ?? hardcoded.cardio;
+        const technique = typeof cp?.technique === "number" ? cp.technique : matchedDbUser?.technique ?? hardcoded.technique;
+        const cardio = typeof cp?.cardio === "number" ? cp.cardio : matchedDbUser?.cardio ?? hardcoded.cardio;
         const overall = Math.round(((technique * 0.6 + cardio * 0.4) * 2) * 10) / 10;
 
         players.push({

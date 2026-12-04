@@ -101,6 +101,6 @@ export async function POST(
     });
   } catch (error: any) {
     console.error("MVP Vote Error:", error);
-    return NextResponse.json({ error: error?.message || "Erreur serveur lors du vote" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur serveur lors du vote" }, { status: 500 });
   }
 }

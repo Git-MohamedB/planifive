@@ -70,7 +70,6 @@ export async function PUT(
         
         return NextResponse.json({ 
             error: 'Error updating match',
-            message: error?.message || 'Unknown error',
             details: process.env.NODE_ENV === 'development' ? error?.stack : undefined
         }, { status: 500 });
     }
@@ -108,7 +107,7 @@ export async function DELETE(
         
         return NextResponse.json({ 
             error: 'Error deleting match',
-            details: error?.message || 'Unknown error'
+            details: process.env.NODE_ENV === 'development' ? error?.message : undefined
         }, { status: 500 });
     }
 }

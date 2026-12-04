@@ -75,6 +75,6 @@ export async function POST(req: Request) {
         return NextResponse.json(user);
     } catch (error: any) {
         console.error("Error creating guest user:", error);
-        return NextResponse.json({ error: error?.message || "Erreur lors de la création du joueur" }, { status: 500 });
+        return NextResponse.json({ error: "Erreur lors de la création du joueur" }, { status: 500 });
     }
 }

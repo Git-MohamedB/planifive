@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("Admin slot availability error:", error);
     return NextResponse.json(
-      { error: error?.message || "Erreur serveur gestion dispo admin" },
+      { error: "Erreur serveur gestion dispo admin" },
       { status: 500 }
     );
   }

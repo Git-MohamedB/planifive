@@ -140,7 +140,7 @@ export async function GET(req: Request) {
   } catch (error: any) {
     console.error("Error in match-mvp-reminder cron:", error);
     return NextResponse.json(
-      { error: error?.message || "Erreur lors du rappel MVP" },
+      { error: "Erreur lors du rappel MVP" },
       { status: 500 }
     );
   }

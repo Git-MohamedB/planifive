@@ -174,7 +174,7 @@ export async function POST(req: Request) {
         });
 
         if (!call) {
-            return NextResponse.json({ error: "Call not found" });
+            return NextResponse.json({ error: "Call not found" }, { status: 404 });
         }
 
         // --- EXPIRE CHECK ---
@@ -252,7 +252,7 @@ export async function POST(req: Request) {
 
             // 2. Check Implicit Presence (only if not declined)
             if (existing?.status !== 'DECLINED') {
-                const slotsCount = call.duration === 90 ? 5 : 4;
+                const slotsCount = call.duration === 90 ? 2 : 1;
                 const slots = Array.from({ length: slotsCount }, (_, i) => call.hour + i);
                 const availCount = await prisma.availability.count({
                     where: { userId, date: call.date, hour: { in: slots } }

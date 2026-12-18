@@ -27,14 +27,26 @@ export async function POST(req: Request) {
 
     if (action === "save") {
       const { slots } = body;
+      if (!Array.isArray(slots) || slots.length > 168) {
+        return NextResponse.json({ error: "Format de créneaux invalide" }, { status: 400 });
+      }
+      const validatedSlots: { userId: string; dayOfWeek: number; hour: number }[] = [];
+      for (const s of slots) {
+        const dayOfWeek = Number(s?.dayOfWeek);
+        const hour = Number(s?.hour);
+        if (
+          !Number.isInteger(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6 ||
+          !Number.isInteger(hour) || hour < 0 || hour > 23
+        ) {
+          return NextResponse.json({ error: "Créneau horaire invalide" }, { status: 400 });
+        }
+        validatedSlots.push({ userId: user.id, dayOfWeek, hour });
+      }
+
       await prisma.availabilityTemplate.deleteMany({ where: { userId: user.id } });
-      if (slots && slots.length > 0) {
+      if (validatedSlots.length > 0) {
         await prisma.availabilityTemplate.createMany({
-          data: slots.map((s: any) => ({
-            userId: user.id,
-            dayOfWeek: s.dayOfWeek,
-            hour: s.hour,
-          })),
+          data: validatedSlots,
         });
       }
       return NextResponse.json({ success: true });
@@ -42,7 +54,13 @@ export async function POST(req: Request) {
 
     if (action === "apply") {
       const { mondayDate } = body;
+      if (typeof mondayDate !== "string" || !mondayDate.trim()) {
+        return NextResponse.json({ error: "Date de lundi requise" }, { status: 400 });
+      }
       const monday = new Date(mondayDate);
+      if (Number.isNaN(monday.getTime())) {
+        return NextResponse.json({ error: "Date de lundi invalide" }, { status: 400 });
+      }
       const template = await prisma.availabilityTemplate.findMany({ where: { userId: user.id } });
 
       if (template.length === 0) return NextResponse.json({ error: "Aucun modèle" }, { status: 400 });
@@ -71,7 +89,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Action inconnue" }, { status: 400 });
 
   } catch (error: any) {
-    console.error("🔥 CRASH:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Error in template API:", error);
+    return NextResponse.json({ error: "Erreur serveur lors du traitement du modèle" }, { status: 500 });
   }
 }
